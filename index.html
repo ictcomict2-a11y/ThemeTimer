@@ -1,0 +1,987 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎯 Super Classroom Timer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.6.0/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #ec4899;
+            --accent: #06b6d4;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+            transition: background 0.5s ease;
+        }
+
+        /* Themes */
+        .theme-space {
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+        }
+        .theme-ocean {
+            background: linear-gradient(135deg, #005C97 0%, #363795 100%);
+        }
+        .theme-forest {
+            background: linear-gradient(135deg, #134E5E 0%, #71B280 100%);
+        }
+        .theme-sunset {
+            background: linear-gradient(135deg, #f12711 0%, #f5af19 100%);
+        }
+        .theme-candy {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%);
+        }
+        .theme-night {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+
+        /* Stars for space theme */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s infinite;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.3); }
+        }
+
+        /* Bubbles for ocean theme */
+        .bubble {
+            position: absolute;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            animation: rise 8s infinite;
+        }
+        @keyframes rise {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100px) scale(1); opacity: 0; }
+        }
+
+        /* Timer Display */
+        .timer-display {
+            font-family: 'Fredoka One', cursive;
+            font-size: clamp(8rem, 25vw, 20rem);
+            line-height: 1;
+            background: linear-gradient(135deg, #fff 0%, #f0f0f0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: none;
+            filter: drop-shadow(0 10px 30px rgba(0,0,0,0.3));
+            transition: all 0.3s ease;
+        }
+
+        .timer-display.warning {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            -webkit-background-clip: text;
+            animation: pulse-warning 1s infinite;
+        }
+
+        .timer-display.danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            -webkit-background-clip: text;
+            animation: pulse-danger 0.5s infinite;
+        }
+
+        @keyframes pulse-warning {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        @keyframes pulse-danger {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Progress Ring */
+        .progress-ring {
+            transform: rotate(-90deg);
+            filter: drop-shadow(0 5px 15px rgba(0,0,0,0.3));
+        }
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        /* Buttons */
+        .btn-3d {
+            position: relative;
+            transform-style: preserve-3d;
+            transition: all 0.15s ease;
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+        }
+        .btn-3d::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            right: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: inherit;
+            filter: brightness(0.7);
+            z-index: -1;
+            transition: all 0.15s ease;
+        }
+        .btn-3d:active::after {
+            bottom: 0;
+        }
+
+        /* Mascot */
+        .mascot {
+            transition: all 0.3s ease;
+        }
+        .mascot.happy {
+            animation: bounce 0.5s ease infinite;
+        }
+        .mascot.sad {
+            animation: shake 0.5s ease;
+        }
+        .mascot.excited {
+            animation: jump 0.3s ease infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        @keyframes jump {
+            0%, 100% { transform: translateY(0) rotate(-5deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        /* Activity Label */
+        .activity-label {
+            font-family: 'Fredoka One', cursive;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* Fullscreen button glow */
+        .glow-btn {
+            animation: glow 2s ease-in-out infinite;
+        }
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.8); }
+        }
+
+        /* Countdown Animation */
+        .countdown-number {
+            animation: countdown-pop 1s ease-out;
+        }
+        @keyframes countdown-pop {
+            0% { transform: scale(2); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Glass effect */
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Settings Panel */
+        .settings-panel {
+            transition: all 0.3s ease;
+        }
+
+        /* Preset buttons container */
+        .presets-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,0.3) transparent;
+        }
+        .presets-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+        .presets-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .presets-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+        }
+
+        /* Time Up Overlay */
+        .time-up-overlay {
+            animation: flash 0.5s ease infinite;
+        }
+        @keyframes flash {
+            0%, 100% { opacity: 0.9; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Custom input styling */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="theme-space min-h-screen flex flex-col items-center justify-center p-4 relative">
+    <!-- Background Effects Container -->
+    <div id="bgEffects" class="stars"></div>
+
+    <!-- Main Timer Container -->
+    <div id="timerContainer" class="relative z-10 w-full max-w-4xl">
+        <!-- Activity Label -->
+        <div class="text-center mb-4">
+            <div id="activityLabel" class="activity-label inline-block px-8 py-3 glass rounded-full text-white text-2xl font-bold cursor-pointer hover:scale-105 transition-transform" onclick="showActivityPicker()">
+                ⏰ Timer
+            </div>
+        </div>
+
+        <!-- Mascot -->
+        <div class="absolute -top-16 right-4 md:right-10 z-20">
+            <div id="mascot" class="mascot text-6xl md:text-8xl cursor-pointer" onclick="mascotReact()">🤖</div>
+        </div>
+
+        <!-- Progress Ring & Timer -->
+        <div class="relative flex items-center justify-center mb-8">
+            <!-- SVG Progress Ring -->
+            <svg class="progress-ring absolute w-full h-full max-w-[500px] max-h-[500px]" viewBox="0 0 200 200">
+                <circle cx="100" cy="100" r="90" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8"/>
+                <circle id="progressCircle" class="progress-ring-circle" cx="100" cy="100" r="90" fill="none" 
+                    stroke="url(#gradient)" stroke-width="8" stroke-linecap="round"
+                    stroke-dasharray="565.48" stroke-dashoffset="0"/>
+                <defs>
+                    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" style="stop-color:#6366f1"/>
+                        <stop offset="50%" style="stop-color:#ec4899"/>
+                        <stop offset="100%" style="stop-color:#06b6d4"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+
+            <!-- Timer Display -->
+            <div id="timerDisplay" class="timer-display relative z-10 cursor-pointer select-none" onclick="toggleTimer()">
+                05:00
+            </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="flex justify-center gap-2 mb-6 overflow-x-auto pb-2 presets-scroll">
+            <button onclick="setPreset(0.5, '30 Sec')" class="btn-3d px-4 py-2 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-xl font-bold whitespace-nowrap hover:scale-105 transition-transform">30s</button>
+            <button onclick="setPreset(1, '1 Min')" class="btn-3d px-4 py-2 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-xl font-bold whitespace-nowrap hover:scale-105 transition-transform">1m</button>
+            <button onclick="setPreset(2, '2 Min')" class="btn-3d px-4 py-2 bg-gradient-to-r from-yellow-500 to-lime-500 text-white rounded-xl font-bold whitespace-nowrap hover:scale-105 transition-transform">2m</button>
+            <button onclick="setPreset(3, '3 Min')" class="btn-3d px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl font-bold whitespace-nowrap hover:scale-105 transition-transform">3m</button>
+            <button onclick="setPreset(5, '5 Min')" class="btn-3d px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-500 text-white rounded-xl font-bold whitespace-nowrap hover:scale-105 transition-transform">5m</button>
+            <button onclick="setPreset(10, '10 Min')" class="btn-3d px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-500 text-white rounded-xl font-bold whitespace-nowrap hover:scale-105 transition-transform">10m</button>
+            <button onclick="setPreset(15, '15 Min')" class="btn-3d px-4 py-2 bg-gradient-to-r from-indigo-500 to-purple-500 text-white rounded-xl font-bold whitespace-nowrap hover:scale-105 transition-transform">15m</button>
+            <button onclick="setPreset(20, '20 Min')" class="btn-3d px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-bold whitespace-nowrap hover:scale-105 transition-transform">20m</button>
+        </div>
+
+        <!-- Control Buttons -->
+        <div class="flex flex-wrap justify-center items-center gap-3 mb-6">
+            <!-- Minus -->
+            <button onclick="adjustTime(-60)" class="btn-3d w-14 h-14 bg-gradient-to-r from-red-500 to-pink-500 text-white rounded-full text-3xl font-bold flex items-center justify-center hover:scale-110 transition-transform">
+                −
+            </button>
+
+            <!-- Start/Pause -->
+            <button id="startBtn" onclick="toggleTimer()" class="btn-3d px-8 py-4 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-2xl text-xl font-bold flex items-center gap-2 hover:scale-105 transition-transform">
+                <span id="startIcon">▶️</span>
+                <span id="startText">START</span>
+            </button>
+
+            <!-- Plus -->
+            <button onclick="adjustTime(60)" class="btn-3d w-14 h-14 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-full text-3xl font-bold flex items-center justify-center hover:scale-110 transition-transform">
+                +
+            </button>
+
+            <!-- Reset -->
+            <button onclick="resetTimer()" class="btn-3d px-6 py-4 bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-2xl text-xl font-bold flex items-center gap-2 hover:scale-105 transition-transform">
+                🔄 RESET
+            </button>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="flex flex-wrap justify-center gap-3 mb-6">
+            <!-- Custom Time -->
+            <button onclick="showCustomTime()" class="btn-3d px-5 py-3 glass text-white rounded-xl font-bold hover:scale-105 transition-transform">
+                ⚙️ Custom
+            </button>
+
+            <!-- Attention -->
+            <button onclick="attention()" class="btn-3d px-5 py-3 bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-xl font-bold hover:scale-105 transition-transform">
+                📢 Attention!
+            </button>
+
+            <!-- Theme -->
+            <button onclick="showThemePicker()" class="btn-3d px-5 py-3 glass text-white rounded-xl font-bold hover:scale-105 transition-transform">
+                🎨 Theme
+            </button>
+
+            <!-- Sound Toggle -->
+            <button id="soundBtn" onclick="toggleSound()" class="btn-3d px-5 py-3 glass text-white rounded-xl font-bold hover:scale-105 transition-transform">
+                🔊 Sound
+            </button>
+
+            <!-- Fullscreen -->
+            <button onclick="toggleFullscreen()" class="btn-3d px-5 py-3 bg-gradient-to-r from-purple-500 to-indigo-500 text-white rounded-xl font-bold hover:scale-105 transition-transform glow-btn">
+                ⛶ Fullscreen
+            </button>
+        </div>
+
+        <!-- Volume Slider -->
+        <div class="flex justify-center items-center gap-3 mb-4">
+            <span class="text-white">🔈</span>
+            <input type="range" id="volumeSlider" min="0" max="100" value="70" class="w-32 accent-purple-500" onchange="setVolume(this.value)">
+            <span class="text-white">🔊</span>
+        </div>
+    </div>
+
+    <!-- Time Up Overlay -->
+    <div id="timeUpOverlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-gradient-to-br from-green-500 to-emerald-600 time-up-overlay">
+        <div class="text-center">
+            <div class="text-9xl mb-8">🎉</div>
+            <h1 class="text-white text-6xl md:text-8xl font-bold mb-4" style="font-family: 'Fredoka One', cursive;">TIME'S UP!</h1>
+            <p class="text-white/80 text-2xl mb-8">Great job everyone!</p>
+            <button onclick="dismissTimeUp()" class="btn-3d px-10 py-5 bg-white text-green-600 rounded-2xl text-2xl font-bold hover:scale-105 transition-transform">
+                👍 OK!
+            </button>
+        </div>
+    </div>
+
+    <!-- Custom Time Modal -->
+    <div id="customTimeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+        <div class="glass rounded-3xl p-8 max-w-md w-full text-center">
+            <h2 class="text-white text-3xl font-bold mb-6">⏱️ Set Custom Time</h2>
+            <div class="flex justify-center items-center gap-4 mb-6">
+                <div>
+                    <input type="number" id="customMinutes" value="5" min="0" max="99" class="w-24 h-20 text-4xl text-center bg-white/20 text-white rounded-xl border-2 border-white/30 focus:outline-none focus:border-purple-400">
+                    <p class="text-white/70 mt-2">Minutes</p>
+                </div>
+                <span class="text-white text-4xl font-bold">:</span>
+                <div>
+                    <input type="number" id="customSeconds" value="0" min="0" max="59" class="w-24 h-20 text-4xl text-center bg-white/20 text-white rounded-xl border-2 border-white/30 focus:outline-none focus:border-purple-400">
+                    <p class="text-white/70 mt-2">Seconds</p>
+                </div>
+            </div>
+            <div class="flex gap-4 justify-center">
+                <button onclick="applyCustomTime()" class="btn-3d px-8 py-4 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl font-bold">
+                    ✓ Set
+                </button>
+                <button onclick="hideCustomTime()" class="btn-3d px-8 py-4 bg-gradient-to-r from-gray-500 to-gray-600 text-white rounded-xl font-bold">
+                    ✕ Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Theme Picker Modal -->
+    <div id="themeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+        <div class="glass rounded-3xl p-8 max-w-lg w-full text-center">
+            <h2 class="text-white text-3xl font-bold mb-6">🎨 Choose Theme</h2>
+            <div class="grid grid-cols-3 gap-4 mb-6">
+                <button onclick="setTheme('space')" class="p-4 rounded-xl bg-gradient-to-br from-purple-900 to-indigo-900 hover:scale-105 transition-transform">
+                    <div class="text-4xl mb-2">🚀</div>
+                    <div class="text-white font-bold">Space</div>
+                </button>
+                <button onclick="setTheme('ocean')" class="p-4 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 hover:scale-105 transition-transform">
+                    <div class="text-4xl mb-2">🌊</div>
+                    <div class="text-white font-bold">Ocean</div>
+                </button>
+                <button onclick="setTheme('forest')" class="p-4 rounded-xl bg-gradient-to-br from-green-600 to-emerald-500 hover:scale-105 transition-transform">
+                    <div class="text-4xl mb-2">🌲</div>
+                    <div class="text-white font-bold">Forest</div>
+                </button>
+                <button onclick="setTheme('sunset')" class="p-4 rounded-xl bg-gradient-to-br from-orange-500 to-red-500 hover:scale-105 transition-transform">
+                    <div class="text-4xl mb-2">🌅</div>
+                    <div class="text-white font-bold">Sunset</div>
+                </button>
+                <button onclick="setTheme('candy')" class="p-4 rounded-xl bg-gradient-to-br from-pink-400 to-purple-400 hover:scale-105 transition-transform">
+                    <div class="text-4xl mb-2">🍭</div>
+                    <div class="text-white font-bold">Candy</div>
+                </button>
+                <button onclick="setTheme('night')" class="p-4 rounded-xl bg-gradient-to-br from-gray-800 to-gray-900 hover:scale-105 transition-transform">
+                    <div class="text-4xl mb-2">🌙</div>
+                    <div class="text-white font-bold">Night</div>
+                </button>
+            </div>
+            <button onclick="hideThemePicker()" class="btn-3d px-8 py-3 bg-gradient-to-r from-gray-500 to-gray-600 text-white rounded-xl font-bold">
+                ✕ Close
+            </button>
+        </div>
+    </div>
+
+    <!-- Activity Picker Modal -->
+    <div id="activityModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+        <div class="glass rounded-3xl p-8 max-w-lg w-full text-center max-h-[90vh] overflow-y-auto">
+            <h2 class="text-white text-3xl font-bold mb-6">📋 Choose Activity</h2>
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <button onclick="setActivity('⏰ Timer')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">⏰</div>
+                    <div class="text-white font-bold">Timer</div>
+                </button>
+                <button onclick="setActivity('📖 Reading Time')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">📖</div>
+                    <div class="text-white font-bold">Reading</div>
+                </button>
+                <button onclick="setActivity('✍️ Writing Time')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">✍️</div>
+                    <div class="text-white font-bold">Writing</div>
+                </button>
+                <button onclick="setActivity('🧮 Math Time')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">🧮</div>
+                    <div class="text-white font-bold">Math</div>
+                </button>
+                <button onclick="setActivity('🎨 Art Time')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">🎨</div>
+                    <div class="text-white font-bold">Art</div>
+                </button>
+                <button onclick="setActivity('🔬 Science Time')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">🔬</div>
+                    <div class="text-white font-bold">Science</div>
+                </button>
+                <button onclick="setActivity('💻 Computer Time')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">💻</div>
+                    <div class="text-white font-bold">Computer</div>
+                </button>
+                <button onclick="setActivity('🎵 Music Time')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">🎵</div>
+                    <div class="text-white font-bold">Music</div>
+                </button>
+                <button onclick="setActivity('🏃 Exercise Time')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">🏃</div>
+                    <div class="text-white font-bold">Exercise</div>
+                </button>
+                <button onclick="setActivity('🍎 Snack Time')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">🍎</div>
+                    <div class="text-white font-bold">Snack</div>
+                </button>
+                <button onclick="setActivity('🧹 Clean Up')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">🧹</div>
+                    <div class="text-white font-bold">Clean Up</div>
+                </button>
+                <button onclick="setActivity('🤫 Quiet Time')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">🤫</div>
+                    <div class="text-white font-bold">Quiet Time</div>
+                </button>
+                <button onclick="setActivity('👥 Group Work')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">👥</div>
+                    <div class="text-white font-bold">Group Work</div>
+                </button>
+                <button onclick="setActivity('🎯 Focus Time')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">🎯</div>
+                    <div class="text-white font-bold">Focus Time</div>
+                </button>
+                <button onclick="setActivity('🧪 Experiment')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">🧪</div>
+                    <div class="text-white font-bold">Experiment</div>
+                </button>
+                <button onclick="setActivity('📝 Quiz Time')" class="p-4 rounded-xl bg-white/10 hover:bg-white/20 transition-all hover:scale-105">
+                    <div class="text-3xl mb-2">📝</div>
+                    <div class="text-white font-bold">Quiz</div>
+                </button>
+            </div>
+            <div class="mb-4">
+                <input type="text" id="customActivity" placeholder="Or type custom activity..." class="w-full p-4 rounded-xl bg-white/10 text-white placeholder-white/50 border-2 border-white/20 focus:outline-none focus:border-purple-400">
+            </div>
+            <div class="flex gap-3 justify-center">
+                <button onclick="applyCustomActivity()" class="btn-3d px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-xl font-bold">
+                    ✓ Apply
+                </button>
+                <button onclick="hideActivityPicker()" class="btn-3d px-6 py-3 bg-gradient-to-r from-gray-500 to-gray-600 text-white rounded-xl font-bold">
+                    ✕ Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== VARIABLES ====================
+        let timeLeft = 300;
+        let originalTime = 300;
+        let timerId = null;
+        let isRunning = false;
+        let soundEnabled = true;
+        let volume = 0.7;
+        let currentTheme = 'space';
+        let currentActivity = '⏰ Timer';
+
+        // Audio Context
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        // DOM Elements
+        const timerDisplay = document.getElementById('timerDisplay');
+        const progressCircle = document.getElementById('progressCircle');
+        const startBtn = document.getElementById('startBtn');
+        const startIcon = document.getElementById('startIcon');
+        const startText = document.getElementById('startText');
+        const soundBtn = document.getElementById('soundBtn');
+        const mascot = document.getElementById('mascot');
+        const activityLabel = document.getElementById('activityLabel');
+        const bgEffects = document.getElementById('bgEffects');
+        const timeUpOverlay = document.getElementById('timeUpOverlay');
+
+        // Circle circumference (2 * PI * r where r=90)
+        const circumference = 2 * Math.PI * 90;
+        progressCircle.style.strokeDasharray = circumference;
+
+        // ==================== SOUND FUNCTIONS ====================
+        function playTone(frequency, duration, type = 'sine') {
+            if (!soundEnabled) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = type;
+            gainNode.gain.value = volume;
+            
+            oscillator.start(audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        function playClick() {
+            playTone(800, 0.1);
+        }
+
+        function playTick() {
+            playTone(1000, 0.05, 'square');
+        }
+
+        function playWarning() {
+            playTone(600, 0.2);
+        }
+
+        function playAlarm() {
+            // Triple beep alarm
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    playTone(880, 0.3);
+                }, i * 400);
+            }
+        }
+
+        function playSuccess() {
+            // Ascending notes
+            const notes = [523, 659, 784, 1047]; // C5, E5, G5, C6
+            notes.forEach((note, i) => {
+                setTimeout(() => playTone(note, 0.2), i * 150);
+            });
+        }
+
+        function playAttention() {
+            playTone(1200, 0.1);
+            setTimeout(() => playTone(1400, 0.1), 100);
+            setTimeout(() => playTone(1600, 0.15), 200);
+        }
+
+        // ==================== TIMER FUNCTIONS ====================
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateDisplay() {
+            timerDisplay.textContent = formatTime(timeLeft);
+            
+            // Update progress circle
+            const progress = timeLeft / originalTime;
+            const offset = circumference * (1 - progress);
+            progressCircle.style.strokeDashoffset = offset;
+            
+            // Update colors based on time
+            timerDisplay.classList.remove('warning', 'danger');
+            if (timeLeft <= 10 && timeLeft > 0) {
+                timerDisplay.classList.add('danger');
+            } else if (timeLeft <= 30) {
+                timerDisplay.classList.add('warning');
+            }
+        }
+
+        function tick() {
+            timeLeft--;
+            updateDisplay();
+            
+            // Sounds at different intervals
+            if (timeLeft <= 5 && timeLeft > 0) {
+                playTick();
+                // Animate mascot
+                mascot.classList.add('excited');
+                setTimeout(() => mascot.classList.remove('excited'), 200);
+            } else if (timeLeft <= 30 && timeLeft > 5 && timeLeft % 5 === 0) {
+                playWarning();
+            }
+            
+            // Timer ends
+            if (timeLeft <= 0) {
+                clearInterval(timerId);
+                isRunning = false;
+                updateButton();
+                timeUp();
+            }
+        }
+
+        function toggleTimer() {
+            playClick();
+            
+            if (isRunning) {
+                // Pause
+                clearInterval(timerId);
+                mascot.textContent = '😴';
+            } else {
+                // Start
+                if (timeLeft > 0) {
+                    timerId = setInterval(tick, 1000);
+                    mascot.textContent = '🤖';
+                    mascot.classList.add('happy');
+                }
+            }
+            
+            isRunning = !isRunning;
+            updateButton();
+        }
+
+        function updateButton() {
+            if (isRunning) {
+                startIcon.textContent = '⏸️';
+                startText.textContent = 'PAUSE';
+                startBtn.className = startBtn.className.replace('from-green-500 to-emerald-500', 'from-yellow-500 to-orange-500');
+            } else {
+                startIcon.textContent = '▶️';
+                startText.textContent = 'START';
+                startBtn.className = startBtn.className.replace('from-yellow-500 to-orange-500', 'from-green-500 to-emerald-500');
+            }
+        }
+
+        function resetTimer() {
+            playClick();
+            clearInterval(timerId);
+            isRunning = false;
+            timeLeft = originalTime;
+            updateDisplay();
+            updateButton();
+            mascot.textContent = '🤖';
+            mascot.classList.remove('happy', 'sad', 'excited');
+            timerDisplay.classList.remove('warning', 'danger');
+        }
+
+        function setPreset(minutes, label) {
+            playClick();
+            clearInterval(timerId);
+            isRunning = false;
+            timeLeft = Math.floor(minutes * 60);
+            originalTime = timeLeft;
+            updateDisplay();
+            updateButton();
+            mascot.textContent = '😊';
+            setTimeout(() => mascot.textContent = '🤖', 1000);
+        }
+
+        function adjustTime(seconds) {
+            playClick();
+            timeLeft = Math.max(0, timeLeft + seconds);
+            if (!isRunning) {
+                originalTime = Math.max(originalTime, timeLeft);
+            }
+            updateDisplay();
+            
+            if (timeLeft === 0 && isRunning) {
+                clearInterval(timerId);
+                isRunning = false;
+                updateButton();
+                timeUp();
+            }
+        }
+
+        function timeUp() {
+            playAlarm();
+            playSuccess();
+            
+            // Show overlay
+            timeUpOverlay.classList.remove('hidden');
+            timeUpOverlay.classList.add('flex');
+            
+            // Confetti!
+            confetti({
+                particleCount: 200,
+                spread: 100,
+                origin: { y: 0.6 },
+                colors: ['#6366f1', '#ec4899', '#06b6d4', '#10b981', '#f59e0b']
+            });
+            
+            // More confetti
+            setTimeout(() => {
+                confetti({
+                    particleCount: 100,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 }
+                });
+                confetti({
+                    particleCount: 100,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 }
+                });
+            }, 500);
+            
+            mascot.textContent = '🎉';
+        }
+
+        function dismissTimeUp() {
+            playClick();
+            timeUpOverlay.classList.add('hidden');
+            timeUpOverlay.classList.remove('flex');
+            resetTimer();
+        }
+
+        // ==================== ATTENTION ====================
+        function attention() {
+            playAttention();
+            
+            // Flash screen
+            document.body.style.transition = 'background 0.1s';
+            const originalBg = document.body.style.background;
+            
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    document.body.style.background = 'linear-gradient(135deg, #fbbf24, #f59e0b)';
+                }, i * 200);
+                setTimeout(() => {
+                    document.body.className = `theme-${currentTheme} min-h-screen flex flex-col items-center justify-center p-4 relative`;
+                }, i * 200 + 100);
+            }
+            
+            mascot.textContent = '📢';
+            mascot.classList.add('excited');
+            setTimeout(() => {
+                mascot.textContent = '🤖';
+                mascot.classList.remove('excited');
+            }, 1000);
+        }
+
+        // ==================== SOUND TOGGLE ====================
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            soundBtn.textContent = soundEnabled ? '🔊 Sound' : '🔇 Muted';
+            if (soundEnabled) playClick();
+        }
+
+        function setVolume(val) {
+            volume = val / 100;
+        }
+
+        // ==================== THEME ====================
+        function showThemePicker() {
+            playClick();
+            document.getElementById('themeModal').classList.remove('hidden');
+            document.getElementById('themeModal').classList.add('flex');
+        }
+
+        function hideThemePicker() {
+            playClick();
+            document.getElementById('themeModal').classList.add('hidden');
+            document.getElementById('themeModal').classList.remove('flex');
+        }
+
+        function setTheme(theme) {
+            playClick();
+            currentTheme = theme;
+            document.body.className = `theme-${theme} min-h-screen flex flex-col items-center justify-center p-4 relative`;
+            updateBackgroundEffects();
+            hideThemePicker();
+            
+            // Update mascot based on theme
+            const mascots = {
+                'space': '🚀',
+                'ocean': '🐠',
+                'forest': '🦊',
+                'sunset': '🌅',
+                'candy': '🍭',
+                'night': '🦉'
+            };
+            mascot.textContent = mascots[theme] || '🤖';
+            setTimeout(() => {
+                if (!isRunning) mascot.textContent = '🤖';
+            }, 2000);
+        }
+
+        function updateBackgroundEffects() {
+            bgEffects.innerHTML = '';
+            
+            if (currentTheme === 'space' || currentTheme === 'night') {
+                // Stars
+                for (let i = 0; i < 100; i++) {
+                    const star = document.createElement('div');
+                    star.className = 'star';
+                    star.style.left = Math.random() * 100 + '%';
+                    star.style.top = Math.random() * 100 + '%';
+                    star.style.width = Math.random() * 3 + 1 + 'px';
+                    star.style.height = star.style.width;
+                    star.style.animationDelay = Math.random() * 2 + 's';
+                    bgEffects.appendChild(star);
+                }
+            } else if (currentTheme === 'ocean') {
+                // Bubbles
+                for (let i = 0; i < 20; i++) {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'bubble';
+                    bubble.style.left = Math.random() * 100 + '%';
+                    bubble.style.width = Math.random() * 30 + 10 + 'px';
+                    bubble.style.height = bubble.style.width;
+                    bubble.style.animationDelay = Math.random() * 8 + 's';
+                    bubble.style.animationDuration = (Math.random() * 4 + 6) + 's';
+                    bgEffects.appendChild(bubble);
+                }
+            }
+        }
+
+        // ==================== ACTIVITY ====================
+        function showActivityPicker() {
+            playClick();
+            document.getElementById('activityModal').classList.remove('hidden');
+            document.getElementById('activityModal').classList.add('flex');
+        }
+
+        function hideActivityPicker() {
+            playClick();
+            document.getElementById('activityModal').classList.add('hidden');
+            document.getElementById('activityModal').classList.remove('flex');
+        }
+
+        function setActivity(activity) {
+            playClick();
+            currentActivity = activity;
+            activityLabel.textContent = activity;
+            hideActivityPicker();
+        }
+
+        function applyCustomActivity() {
+            const custom = document.getElementById('customActivity').value.trim();
+            if (custom) {
+                setActivity(custom);
+            }
+            document.getElementById('customActivity').value = '';
+        }
+
+        // ==================== CUSTOM TIME ====================
+        function showCustomTime() {
+            playClick();
+            document.getElementById('customTimeModal').classList.remove('hidden');
+            document.getElementById('customTimeModal').classList.add('flex');
+        }
+
+        function hideCustomTime() {
+            playClick();
+            document.getElementById('customTimeModal').classList.add('hidden');
+            document.getElementById('customTimeModal').classList.remove('flex');
+        }
+
+        function applyCustomTime() {
+            playClick();
+            const mins = parseInt(document.getElementById('customMinutes').value) || 0;
+            const secs = parseInt(document.getElementById('customSeconds').value) || 0;
+            
+            clearInterval(timerId);
+            isRunning = false;
+            timeLeft = mins * 60 + secs;
+            originalTime = timeLeft;
+            updateDisplay();
+            updateButton();
+            hideCustomTime();
+        }
+
+        // ==================== FULLSCREEN ====================
+        function toggleFullscreen() {
+            playClick();
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // ==================== MASCOT INTERACTION ====================
+        function mascotReact() {
+            playClick();
+            const reactions = ['😊', '🎉', '🤩', '😎', '🥳', '💪', '👏', '🌟'];
+            mascot.textContent = reactions[Math.floor(Math.random() * reactions.length)];
+            mascot.classList.add('excited');
+            setTimeout(() => {
+                mascot.textContent = '🤖';
+                mascot.classList.remove('excited');
+            }, 1500);
+        }
+
+        // ==================== KEYBOARD SHORTCUTS ====================
+        document.addEventListener('keydown', (e) => {
+            switch(e.code) {
+                case 'Space':
+                    e.preventDefault();
+                    toggleTimer();
+                    break;
+                case 'KeyR':
+                    resetTimer();
+                    break;
+                case 'KeyA':
+                    attention();
+                    break;
+                case 'ArrowUp':
+                    adjustTime(60);
+                    break;
+                case 'ArrowDown':
+                    adjustTime(-60);
+                    break;
+                case 'KeyF':
+                    toggleFullscreen();
+                    break;
+                case 'KeyM':
+                    toggleSound();
+                    break;
+            }
+        });
+
+        // ==================== INITIALIZE ====================
+        updateDisplay();
+        updateBackgroundEffects();
+    </script>
+</body>
+</html>
